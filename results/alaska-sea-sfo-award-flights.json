@@ -1,0 +1,81 @@
+{
+  "program": "Alaska Mileage Plan",
+  "airline": "Alaska Airlines",
+  "alliance": "Oneworld",
+  "searchDate": "2026-10-20",
+  "flightDate": "2026-11-15",
+  "route": {
+    "origin": "SEA",
+    "destination": "SFO"
+  },
+  "authenticationRequired": false,
+  "totalResultsCount": 35,
+  "flights": [
+    {
+      "origin": "SEA",
+      "destination": "SFO",
+      "departureTime": "2026-11-15T06:00:00-08:00",
+      "arrivalTime": "2026-11-15T13:39:00-08:00",
+      "duration": "7h 39m",
+      "stops": 1,
+      "cabins": {
+        "main": {
+          "miles": 17500,
+          "taxes": 5.60,
+          "currency": "USD",
+          "seatsRemaining": 9
+        },
+        "first": {
+          "miles": 55000,
+          "taxes": 5.60,
+          "currency": "USD",
+          "seatsRemaining": 6
+        }
+      }
+    },
+    {
+      "origin": "SEA",
+      "destination": "SFO",
+      "departureTime": "2026-11-15T06:30:00-08:00",
+      "arrivalTime": "2026-11-15T11:13:00-08:00",
+      "duration": "4h 43m",
+      "stops": 1,
+      "cabins": {
+        "main": {
+          "miles": 22500,
+          "taxes": 5.60,
+          "currency": "USD",
+          "seatsRemaining": 9
+        },
+        "first": {
+          "miles": 35000,
+          "taxes": 5.60,
+          "currency": "USD",
+          "seatsRemaining": 2
+        }
+      }
+    },
+    {
+      "origin": "SEA",
+      "destination": "SFO",
+      "departureTime": "2026-11-15T07:08:00-08:00",
+      "arrivalTime": "2026-11-15T12:16:00-08:00",
+      "duration": "5h 08m",
+      "stops": 1,
+      "cabins": {
+        "main": {
+          "miles": 45000,
+          "taxes": 5.60,
+          "currency": "USD",
+          "seatsRemaining": 1
+        },
+        "first": {
+          "miles": 70000,
+          "taxes": 5.60,
+          "currency": "USD",
+          "seatsRemaining": 2
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+node_modules/
+.env
+.lifemiles-session.json
+.avios-profile/
+avios-chrome-profile/
+iberia-out/
