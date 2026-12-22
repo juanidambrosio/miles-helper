@@ -157,9 +157,39 @@ async function loginPrompted(page) {
 }
 
 async function acceptCookies(page) {
-  const button = page.locator("#onetrust-accept-btn-handler, #accept-recommended-btn-handler").first();
-  if (!(await button.isVisible().catch(() => false))) return;
-  await button.click({ timeout: 5000 }).catch(() => button.click({ force: true }));
+  const candidates = [
+    page.locator("#onetrust-accept-btn-handler, #accept-recommended-btn-handler"),
+    page.getByRole("button", { name: /permitirlas todas/i }),
+    page.getByRole("button", { name: /rechazarlas todas/i }),
+    page.getByRole("button", { name: /aceptar todas|allow all/i }),
+  ];
+  let button;
+  for (const candidate of candidates) {
+    const match = candidate.first();
+    if (await match.isVisible().catch(() => false)) {
+      button = match;
+      break;
+    }
+  }
+  const consentButton = page.locator("#onetrust-accept-btn-handler, #accept-recommended-btn-handler").first();
+  if (!button && !(await consentButton.count())) return;
+  if (button) {
+    await button.click({ timeout: 5000 }).catch(() => button.click({ force: true }));
+  } else {
+    await consentButton.evaluate((element) => element.click()).catch(() => {});
+  }
+  await page.locator("#onetrust-banner-sdk, .onetrust-pc-dark-filter").first()
+    .waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
+  const overlayStillBlocks = await page.locator(".onetrust-pc-dark-filter").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0;
+  }).catch(() => false);
+  if (overlayStillBlocks) {
+    await page.evaluate(() => {
+      document.querySelectorAll("#onetrust-consent-sdk, .onetrust-pc-dark-filter")
+        .forEach((element) => element.remove());
+    }).catch(() => {});
+  }
 }
 
 async function fillCity(page, selector, city) {
@@ -218,9 +248,12 @@ async function searchFlight(page) {
   await dateInput.dispatchEvent("change");
   await dateInput.press("Tab");
 
+  await acceptCookies(page);
   const avios = page.locator("#paywithAvios");
   if (!(await avios.count())) throw new Error("Pagar con Avios checkbox was not found.");
-  if (!(await avios.isChecked())) await page.locator("label[for='paywithAvios']").click();
+  if (!(await avios.isChecked())) {
+    await page.locator("label[for='paywithAvios']").click({ force: true });
+  }
   if (!(await avios.isChecked())) throw new Error("Pagar con Avios could not be checked.");
 
   const originValue = await page.locator("#flight_origin1").inputValue();
