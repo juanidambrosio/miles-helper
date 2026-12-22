@@ -3,4 +3,5 @@ node_modules/
 .lifemiles-session.json
 .avios-profile/
 avios-chrome-profile/
+avios-profile/
 iberia-out/

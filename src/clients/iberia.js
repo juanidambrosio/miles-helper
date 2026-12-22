@@ -171,21 +171,37 @@ async function acceptCookies(page) {
 
 async function fillCity(page, selector, city) {
   const searchText = cityName(city);
+  const code = String(city).toUpperCase();
   const input = page.locator(selector).first();
   await input.waitFor({ state: "visible", timeout: 15000 });
   for (let fillAttempt = 0; fillAttempt < 3; fillAttempt++) {
     await input.click({ force: true });
+    await input.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
+    await input.press("Backspace");
     await input.fill("", { force: true });
     await input.pressSequentially(searchText, { delay: 100 });
     for (let attempt = 0; attempt < 15; attempt++) {
       const options = page.locator(".ui-autocomplete li, .ui-menu-item");
+      let fallback = null;
       for (let index = 0; index < await options.count(); index++) {
         const option = options.nth(index);
         if (!(await option.isVisible().catch(() => false))) continue;
-        const text = (await option.innerText().catch(() => "")).trim().toLowerCase();
-        if (!text.includes(searchText.toLowerCase()) && !text.includes(String(city).toLowerCase())) continue;
-        await option.evaluate((element) => (element.querySelector("a") || element).click());
-        return;
+        const text = (await option.innerText().catch(() => "")).trim();
+        const lower = text.toLowerCase();
+        if (/lo sentimos|no encontramos|no results|sin resultados/i.test(text)) continue;
+        const hasCode = new RegExp(`\\(${code}\\)`, "i").test(text);
+        const hasName = lower.includes(searchText.toLowerCase());
+        if (!hasCode && !hasName) continue;
+        if (hasCode) {
+          await option.evaluate((element) => (element.querySelector("a") || element).click());
+          if (await input.inputValue()) return;
+        } else if (!fallback) {
+          fallback = option;
+        }
+      }
+      if (fallback) {
+        await fallback.evaluate((element) => (element.querySelector("a") || element).click());
+        if (await input.inputValue()) return;
       }
       await page.waitForTimeout(500);
     }
@@ -240,8 +256,10 @@ async function searchRoute(page, origin, destination, date) {
   if (!(await avios.isChecked())) await page.locator("label[for='paywithAvios']").click({ force: true });
   if (!(await avios.isChecked())) throw new Error("Pagar con Avios could not be checked.");
 
-  if (!(await page.locator("#flight_origin1").inputValue()) || !(await page.locator("#flight_destiny1").inputValue())) {
-    throw new Error(`Search form was incomplete for ${origin}-${destination}.`);
+  const originValue = await page.locator("#flight_origin1").inputValue();
+  const destinationValue = await page.locator("#flight_destiny1").inputValue();
+  if (!originValue || !destinationValue) {
+    throw new Error(`Search form was incomplete for ${origin}-${destination}: origin="${originValue}" destination="${destinationValue}".`);
   }
   await page.locator("#buttonSubmit1").click({ force: true });
 }
