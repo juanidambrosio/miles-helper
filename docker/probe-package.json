@@ -1,0 +1,10 @@
+{
+  "name": "iberia-login-probe",
+  "private": true,
+  "dependencies": {
+    "camoucat": "0.5.12",
+    "dotenv": "17.0.1",
+    "mongodb": "6.17.0",
+    "playwright-core": "1.62.1"
+  }
+}
