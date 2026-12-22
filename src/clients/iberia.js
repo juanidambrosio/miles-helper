@@ -242,12 +242,15 @@ async function searchRoute(page, origin, destination, date) {
   await departure.press("Tab");
 
   const returnDate = formatUiDate(addDays(parseUiDate(date), 7));
-  const returning = page.locator("#flight_round_date2, #flight_date2").first();
-  if (await returning.isVisible().catch(() => false)) {
-    await returning.focus();
-    await returning.fill(returnDate, { force: true });
-    await returning.dispatchEvent("change");
-    await returning.press("Tab");
+  const returning = page.locator("#flight_return_date1, #flight_round_date2, #flight_date2").first();
+  await returning.waitFor({ state: "attached", timeout: 15000 });
+  await returning.evaluate((element, value) => {
+    element.value = value;
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+  }, returnDate);
+  if ((await returning.inputValue()) !== returnDate) {
+    throw new Error(`Return date was not set: expected ${returnDate}, got "${await returning.inputValue()}".`);
   }
 
   await acceptCookies(page);
@@ -262,6 +265,13 @@ async function searchRoute(page, origin, destination, date) {
     throw new Error(`Search form was incomplete for ${origin}-${destination}: origin="${originValue}" destination="${destinationValue}".`);
   }
   await page.locator("#buttonSubmit1").click({ force: true });
+  const leftHome = Date.now() + 30000;
+  while (Date.now() < leftHome) {
+    if (!/\/es\/?\?language=es/i.test(page.url()) || await loginPrompted(page)) return;
+    await page.waitForTimeout(400);
+  }
+  const body = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+  throw new Error(`Search stayed on the Iberia homepage: ${body}`);
 }
 
 async function loginIfNeeded(page) {
@@ -275,7 +285,13 @@ async function loginIfNeeded(page) {
     if (/ibbkerror/i.test(page.url())) throw new Error("Iberia booking error page.");
     await page.waitForTimeout(400);
   }
-  if (!(await loginPrompted(page))) return;
+  if (!(await loginPrompted(page))) {
+    if (/\/es\/?\?language=es/i.test(page.url())) {
+      const body = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+      throw new Error(`Search never left the Iberia homepage: ${body}`);
+    }
+    return;
+  }
 
   const usernameValue = process.env.AVIOS_USERNAME;
   const passwordValue = process.env.AVIOS_PASSWORD;
@@ -341,7 +357,10 @@ async function openMonthlyView(page, gridWatch) {
     monthly = null;
     await page.waitForTimeout(400);
   }
-  if (!monthly) throw new Error(`Could not find Vista mensual vuelos on ${page.url()}.`);
+  if (!monthly) {
+    const body = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+    throw new Error(`Could not find Vista mensual vuelos on ${page.url()}. ${body}`);
+  }
 
   const previousCount = gridWatch.captures.length;
   await monthly.click();
