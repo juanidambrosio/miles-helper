@@ -1,21 +1,10 @@
 name: Iberia Avios calendar
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
-    inputs:
-      origin:
-        description: Origin airport code. Leave empty to run the default route list.
-        required: false
-        type: string
-      destination:
-        description: Destination airport code. Required when origin is set.
-        required: false
-        type: string
-      one_way:
-        description: Search each route one way
-        required: false
-        type: boolean
-        default: false
 
 jobs:
   capture:
@@ -25,13 +14,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore Chrome profile
-        uses: actions/cache@v4
-        with:
-          path: avios-chrome-profile
-          key: avios-chrome-profile-${{ github.run_id }}
-          restore-keys: avios-chrome-profile-
-
       - name: Build image
         run: docker build -t iberia-avios .
 
@@ -40,40 +22,16 @@ jobs:
           AVIOS_USERNAME: ${{ secrets.AVIOS_USERNAME }}
           AVIOS_PASSWORD: ${{ secrets.AVIOS_PASSWORD }}
           MONGO_URL: ${{ secrets.MONGO_URL }}
-          ORIGIN: ${{ inputs.origin }}
-          DESTINATION: ${{ inputs.destination }}
-          ONE_WAY: ${{ inputs.one_way }}
         run: |
           set -eu
           if [ -z "$AVIOS_USERNAME" ] || [ -z "$AVIOS_PASSWORD" ] || [ -z "$MONGO_URL" ]; then
             echo "Add repository secrets AVIOS_USERNAME, AVIOS_PASSWORD, and MONGO_URL." >&2
             exit 1
           fi
-          mkdir -p avios-chrome-profile iberia-out
-          args=()
-          if [ -n "$ORIGIN" ] || [ -n "$DESTINATION" ]; then
-            if [ -z "$ORIGIN" ] || [ -z "$DESTINATION" ]; then
-              echo "Set both origin and destination, or leave both empty." >&2
-              exit 1
-            fi
-            args+=(--origin "$ORIGIN" --destination "$DESTINATION")
-          fi
-          if [ "$ONE_WAY" = "true" ]; then
-            args+=(--one-way)
-          fi
           docker run --rm --init --shm-size=1g \
             -e AVIOS_USERNAME \
             -e AVIOS_PASSWORD \
             -e MONGO_URL \
             -e AVIOS_CHROME_USER_DATA_DIR=/profile \
-            -v "$PWD/avios-chrome-profile:/profile" \
-            -v "$PWD/iberia-out:/app/out" \
-            iberia-avios "${args[@]}"
-
-      - name: Upload calendar files
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: iberia-calendar
-          path: iberia-out
-          if-no-files-found: ignore
+            -v "$PWD/avios-profile:/profile" \
+            iberia-avios
