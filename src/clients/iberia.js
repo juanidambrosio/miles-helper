@@ -295,12 +295,16 @@ async function searchRoute(page, origin, destination, date) {
   if (!originValue || !destinationValue) {
     throw new Error(`Search form was incomplete for ${origin}-${destination}: origin="${originValue}" destination="${destinationValue}".`);
   }
+  // Desktop round-trip searches open Iberia in a new tab and send this page to Booking.com.
+  await page.evaluate(() => sessionStorage.setItem("bookingSearchExtensionExecuted", "true"));
   await page.locator("#buttonSubmit1").evaluate((element) => element.click());
   const leftHome = Date.now() + 30000;
   while (Date.now() < leftHome) {
-    await closeBookingPages(page.context(), page);
-    await assertFlightSearchPage(page);
-    if (!/iberia\.com\/es\/?(\?language=es)?$/i.test(page.url()) || await loginPrompted(page)) return;
+    const flightPage = page.context().pages().find((candidate) => /iberia\.com/i.test(candidate.url()) && !/iberia\.com\/es\/?(\?language=es)?$/i.test(candidate.url())) || page;
+    await closeBookingPages(page.context(), flightPage);
+    if (isBookingUrl(page.url()) && flightPage !== page) return flightPage;
+    await assertFlightSearchPage(flightPage);
+    if (!/iberia\.com\/es\/?(\?language=es)?$/i.test(flightPage.url()) || await loginPrompted(flightPage)) return flightPage;
     await page.waitForTimeout(400);
   }
   const body = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
@@ -550,12 +554,13 @@ async function main() {
   const [firstOrigin, firstDestination] = DEFAULT_ROUTES[0].split("-");
 
   const context = await openBrowser();
-  const page = context.pages()[0] || await context.newPage();
-  const gridWatch = watchGrid(page);
+  let page = context.pages()[0] || await context.newPage();
   const routes = [];
+  let gridWatch = { stop() {} };
 
   try {
-    await searchRoute(page, firstOrigin, firstDestination, startUiDate);
+    page = await searchRoute(page, firstOrigin, firstDestination, startUiDate) || page;
+    gridWatch = watchGrid(page);
     await loginIfNeeded(page);
     const firstCapture = await openMonthlyView(page, gridWatch);
     gridWatch.stop();
