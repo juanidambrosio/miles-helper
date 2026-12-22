@@ -4,10 +4,10 @@ Award search clients that actually run.
 
 ## Iberia Avios
 
-Headed Chrome on Xvfb captures the monthly Avios calendar and writes it to MongoDB.
+Headless Camoucat captures round-trip Avios calendars for the default routes and writes them to MongoDB. The Firefox profile lives in `.avios-profile/camoucat` (or `$AVIOS_CHROME_USER_DATA_DIR/camoucat`).
 
 ```bash
-node src/clients/iberia.js --origin MAD --destination EZE
+node src/clients/iberia.js
 ```
 
 Credentials come from `AVIOS_USERNAME`, `AVIOS_PASSWORD`, and `MONGO_URL`.

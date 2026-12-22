@@ -15,7 +15,7 @@ fi
 mkdir -p "${AVIOS_CHROME_USER_DATA_DIR}" /app/out /tmp/.X11-unix
 chmod 1777 /tmp/.X11-unix
 
-# Fargate has no desktop. Xvfb is the screen Chrome uses for a headed session.
+# Fargate has no desktop. Xvfb is the screen Camoucat uses for a headed session.
 Xvfb :99 -screen 0 1440x1000x24 -ac -nolisten tcp &
 i=0
 while [ ! -S /tmp/.X11-unix/X99 ]; do

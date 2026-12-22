@@ -1,6 +1,6 @@
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
-export const searchAlaskaAwards = async ({ origin = "SEA", destination = "SFO", date = "2026-11-15" } = {}) => {
+const searchAlaskaAwards = async ({ origin = "SEA", destination = "SFO", date = "2026-11-15" } = {}) => {
   const url = `https://www.alaskaair.com/search/results/__data.json?O=${origin}&D=${destination}&A=1&C=0&L=0&OD=${date}&RT=false&ShoppingMethod=onlineaward`;
   const res = await fetch(url, {
     headers: { "User-Agent": UA, "Accept": "application/json" }
@@ -72,3 +72,5 @@ export const searchAlaskaAwards = async ({ origin = "SEA", destination = "SFO", 
     flights: results
   };
 };
+
+module.exports = { searchAlaskaAwards };

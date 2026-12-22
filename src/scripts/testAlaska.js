@@ -1,4 +1,4 @@
-import { searchAlaskaAwards } from "../clients/alaska.js";
+const { searchAlaskaAwards } = require("../clients/alaska.js");
 
 const run = async () => {
   const origin = process.argv[2] || "SEA";

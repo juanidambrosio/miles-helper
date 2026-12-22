@@ -1,4 +1,4 @@
-import { searchLifeMilesAwards } from "../clients/lifemiles.js";
+const { searchLifeMilesAwards } = require("../clients/lifemiles.js");
 
 const run = async () => {
   const origin = process.argv[2] || "MAD";

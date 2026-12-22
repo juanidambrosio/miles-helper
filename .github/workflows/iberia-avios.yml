@@ -61,7 +61,7 @@ jobs:
           if [ "$ONE_WAY" = "true" ]; then
             args+=(--one-way)
           fi
-          docker run --rm --init \
+          docker run --rm --init --shm-size=1g \
             -e AVIOS_USERNAME \
             -e AVIOS_PASSWORD \
             -e MONGO_URL \

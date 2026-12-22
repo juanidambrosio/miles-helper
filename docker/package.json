@@ -2,8 +2,9 @@
   "name": "iberia-avios-refresh",
   "private": true,
   "dependencies": {
+    "camoucat": "0.5.12",
     "dotenv": "17.0.1",
     "mongodb": "6.17.0",
-    "playwright": "1.54.2"
+    "playwright-core": "1.62.1"
   }
 }

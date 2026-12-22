@@ -1,5 +1,5 @@
-import { searchAlaskaAwards } from "./clients/alaska.js";
-import { searchLifeMilesAwards } from "./clients/lifemiles.js";
+const { searchAlaskaAwards } = require("./clients/alaska.js");
+const { searchLifeMilesAwards } = require("./clients/lifemiles.js");
 
 try {
   process.loadEnvFile();

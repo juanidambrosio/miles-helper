@@ -1,14 +1,12 @@
-import axios from "axios";
-import { readFile, writeFile } from "fs/promises";
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
+const axios = require("axios");
+const { readFile, writeFile } = require("fs/promises");
+const path = require("path");
 
 try {
   process.loadEnvFile();
 } catch {}
 
-const currentDir = dirname(fileURLToPath(import.meta.url));
-const SESSION_FILE_PATH = join(currentDir, "../../.lifemiles-session.json");
+const SESSION_FILE_PATH = path.join(__dirname, "../../.lifemiles-session.json");
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0.1 Safari/605.1.15";
 
 let memorySession = null;
@@ -33,7 +31,7 @@ const saveSession = async (session) => {
   } catch {}
 };
 
-export const getLifeMilesTokens = async (refreshToken) => {
+const getLifeMilesTokens = async (refreshToken) => {
   const tokenToUse = refreshToken || (await loadSession())?.refreshToken || process.env.LIFEMILES_REFRESH_TOKEN || process.env.LIFEMILES_ID_TOKEN;
 
   if (!tokenToUse) {
@@ -81,7 +79,7 @@ export const getLifeMilesTokens = async (refreshToken) => {
   return data;
 };
 
-export const resolveLifeMilesIdToken = async (forceRefresh = false) => {
+const resolveLifeMilesIdToken = async (forceRefresh = false) => {
   const session = await loadSession();
 
   if (!forceRefresh && session?.idToken && session.idTokenExpiresAt && Date.now() < session.idTokenExpiresAt) {
@@ -108,7 +106,7 @@ export const resolveLifeMilesIdToken = async (forceRefresh = false) => {
   throw new Error("Neither LIFEMILES_ID_TOKEN nor LIFEMILES_REFRESH_TOKEN is set in environment or session cache.");
 };
 
-export const searchLifeMilesAwards = async ({ idToken, origin = "MAD", destination = "BOG", date = "2027-01-22" } = {}) => {
+const searchLifeMilesAwards = async ({ idToken, origin = "MAD", destination = "BOG", date = "2027-01-22" } = {}) => {
   let token = idToken;
   if (!token) {
     token = await resolveLifeMilesIdToken();
@@ -255,3 +253,5 @@ export const searchLifeMilesAwards = async ({ idToken, origin = "MAD", destinati
     raw: response.data
   };
 };
+
+module.exports = { getLifeMilesTokens, resolveLifeMilesIdToken, searchLifeMilesAwards };
