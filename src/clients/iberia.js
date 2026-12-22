@@ -149,6 +149,32 @@ async function loginPrompted(page) {
   return /login\.iberia\.com/i.test(await page.title().catch(() => ""));
 }
 
+function isBookingUrl(url) {
+  try {
+    return /(^|\.)booking\.com$/i.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+async function closeBookingPages(context, keepPage) {
+  for (const extra of context.pages()) {
+    if (extra !== keepPage && isBookingUrl(extra.url())) await extra.close().catch(() => {});
+  }
+}
+
+async function assertFlightSearchPage(page) {
+  if (isBookingUrl(page.url()) || /vuelo\+hotel|\/hotel/i.test(page.url())) {
+    throw new Error(`Left the Iberia flight search for ${page.url()}.`);
+  }
+}
+
+async function selectFlightTab(page) {
+  const flightTab = page.locator("#ui-id-1, a.search-tab").filter({ hasText: /^vuelo$/i }).first();
+  if (await flightTab.count()) await flightTab.click();
+  await page.locator("#flight_origin1").waitFor({ state: "visible", timeout: 15000 });
+}
+
 async function acceptCookies(page) {
   const button = page.locator("#onetrust-accept-btn-handler, #accept-recommended-btn-handler").first();
   if (await button.isVisible().catch(() => false)) {
@@ -181,7 +207,7 @@ async function fillCity(page, selector, city) {
     await input.fill("", { force: true });
     await input.pressSequentially(searchText, { delay: 100 });
     for (let attempt = 0; attempt < 15; attempt++) {
-      const options = page.locator(".ui-autocomplete li, .ui-menu-item");
+      const options = page.locator(".ui-autocomplete li, .ui-autocomplete .ui-menu-item");
       let fallback = null;
       for (let index = 0; index < await options.count(); index++) {
         const option = options.nth(index);
@@ -219,6 +245,9 @@ async function searchRoute(page, origin, destination, date) {
   await page.goto(SEARCH_HOME, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.locator("#flight_origin1").waitFor({ state: "visible", timeout: 30000 });
   await acceptCookies(page);
+  await closeBookingPages(page.context(), page);
+  await assertFlightSearchPage(page);
+  await selectFlightTab(page);
 
   const trigger = page.locator("#ticketops-seeker-button");
   if (await trigger.count() && !/ida\s+y\s+vuelta|round\s+trip/i.test(await trigger.innerText())) {
@@ -256,7 +285,9 @@ async function searchRoute(page, origin, destination, date) {
   await acceptCookies(page);
   const avios = page.locator("#paywithAvios");
   if (!(await avios.count())) throw new Error("Pagar con Avios checkbox was not found.");
-  if (!(await avios.isChecked())) await page.locator("label[for='paywithAvios']").click({ force: true });
+  if (!(await avios.isChecked())) {
+    await page.locator("label[for='paywithAvios']").evaluate((element) => element.click());
+  }
   if (!(await avios.isChecked())) throw new Error("Pagar con Avios could not be checked.");
 
   const originValue = await page.locator("#flight_origin1").inputValue();
@@ -264,10 +295,12 @@ async function searchRoute(page, origin, destination, date) {
   if (!originValue || !destinationValue) {
     throw new Error(`Search form was incomplete for ${origin}-${destination}: origin="${originValue}" destination="${destinationValue}".`);
   }
-  await page.locator("#buttonSubmit1").click({ force: true });
+  await page.locator("#buttonSubmit1").evaluate((element) => element.click());
   const leftHome = Date.now() + 30000;
   while (Date.now() < leftHome) {
-    if (!/\/es\/?\?language=es/i.test(page.url()) || await loginPrompted(page)) return;
+    await closeBookingPages(page.context(), page);
+    await assertFlightSearchPage(page);
+    if (!/iberia\.com\/es\/?(\?language=es)?$/i.test(page.url()) || await loginPrompted(page)) return;
     await page.waitForTimeout(400);
   }
   const body = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
@@ -278,6 +311,8 @@ async function loginIfNeeded(page) {
   const deadline = Date.now() + 30000;
   while (Date.now() < deadline) {
     await acceptCookies(page);
+    await closeBookingPages(page.context(), page);
+    await assertFlightSearchPage(page);
     if (await loginPrompted(page)) break;
     if (await page.locator("button, a, [role='button']").filter({ hasText: /vista mensual(?: de)? vuelos/i }).first().isVisible().catch(() => false)) {
       return;
@@ -286,7 +321,7 @@ async function loginIfNeeded(page) {
     await page.waitForTimeout(400);
   }
   if (!(await loginPrompted(page))) {
-    if (/\/es\/?\?language=es/i.test(page.url())) {
+    if (/iberia\.com\/es\/?(\?language=es)?$/i.test(page.url())) {
       const body = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
       throw new Error(`Search never left the Iberia homepage: ${body}`);
     }
@@ -351,6 +386,8 @@ async function openMonthlyView(page, gridWatch) {
   let monthly = null;
   while (Date.now() < deadline) {
     await acceptCookies(page);
+    await closeBookingPages(page.context(), page);
+    await assertFlightSearchPage(page);
     monthly = page.locator("button, a, [role='button']")
       .filter({ hasText: /vista mensual(?: de)? vuelos|monthly view of flights/i }).first();
     if (await monthly.isVisible().catch(() => false)) break;
