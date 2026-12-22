@@ -581,7 +581,7 @@ async function openBrowser() {
     persistent_context: true,
     user_data_dir: FIREFOX_PROFILE_DIR,
     os,
-    headless: true,
+    headless: process.env.IBERIA_HEADED === "1" ? false : true,
     locale: "es-ES",
     timezoneId: "Europe/Madrid",
     extraHTTPHeaders: { "Accept-Language": "es-ES,es;q=0.9" },

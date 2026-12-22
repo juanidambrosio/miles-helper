@@ -30,5 +30,6 @@ jobs:
             -e AVIOS_PASSWORD \
             -e MONGO_URL \
             -e AVIOS_CHROME_USER_DATA_DIR=/profile \
+            -e IBERIA_HEADED=1 \
             -v "$PWD/avios-probe-profile:/profile" \
             iberia-login-probe
