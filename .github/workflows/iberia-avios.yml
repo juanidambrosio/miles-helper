@@ -14,8 +14,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
       - name: Build image
-        run: docker build -t iberia-avios .
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: iberia-avios
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Capture calendars
         env:
