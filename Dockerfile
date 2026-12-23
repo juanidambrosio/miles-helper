@@ -1,6 +1,6 @@
 # Fargate task is X86_64. On Apple Silicon build with:
 #   docker build --platform linux/amd64 -t iberia-avios-daily-refresh .
-FROM node:22-bookworm-slim
+FROM node:24-bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
